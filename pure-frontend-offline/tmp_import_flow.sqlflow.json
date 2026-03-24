@@ -1,0 +1,16 @@
+﻿{
+  "version": 1,
+  "updatedAt": "2026-03-24T12:00:00.000Z",
+  "selectedFlowId": "flow_test_import",
+  "flows": [
+    {
+      "id": "flow_test_import",
+      "name": "导入测试.sqlflow",
+      "sql": "SELECT 999 AS from_file;",
+      "updatedAt": "2026-03-24T12:00:00.000Z"
+    }
+  ],
+  "tablesByFlow": {
+    "flow_test_import": []
+  }
+}

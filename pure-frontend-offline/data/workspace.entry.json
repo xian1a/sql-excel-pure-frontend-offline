@@ -1,0 +1,15 @@
+﻿{
+  "version": 1,
+  "updatedAt": "2026-03-24T00:00:00.000Z",
+  "selectedFlowId": "flow_default",
+  "flows": [
+    {
+      "id": "flow_default",
+      "name": "默认流程.sqlflow",
+      "sql": "-- 在这里写 SQL\nSELECT 1 AS demo;",
+      "updatedAt": "2026-03-24T00:00:00.000Z"
+    }
+  ],
+  "tablesByFlow": {},
+  "flowFileRelations": {}
+}

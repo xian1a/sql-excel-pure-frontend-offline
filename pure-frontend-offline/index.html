@@ -1,0 +1,117 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>雪雪的工作空间</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <h1>雪雪的工作空间</h1>
+          <p>离线前端版 · 用 SQL 处理 Excel 数据</p>
+        </div>
+        <div class="topbar-right">
+          <div class="status-row">
+            <div class="status"><span id="statusText" class="status-text">准备就绪</span></div>
+            <button id="chooseDirBtn" class="btn" type="button">选择目录</button>
+            <button id="reloadEntryBtn" class="btn" type="button">重新加载</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="left">
+          <section id="importSection" class="section">
+            <header>
+              <h3>导入文件</h3>
+              <label class="btn primary upload-trigger">
+                上传 Excel/CSV
+                <input id="uploadInput" name="uploadInput" class="hidden-input" type="file" accept=".xlsx,.xls,.csv,.txt" multiple />
+              </label>
+            </header>
+            <div class="section-body">
+              <div class="drop-hint">支持拖拽文件到页面任意区域</div>
+              <div id="uploadList"></div>
+            </div>
+          </section>
+
+          <section id="tableSection" class="section">
+            <header>
+              <h3>表列表</h3>
+            </header>
+            <div class="section-body">
+              <div id="tableList"></div>
+            </div>
+          </section>
+        </aside>
+
+        <section class="panel">
+          <div class="flow-row">
+            <select id="flowSelect" name="flowSelect"></select>
+            <button id="newFlowBtn" class="btn">新建</button>
+            <button id="renameFlowBtn" class="btn">重命名</button>
+            <button id="saveFlowBtn" class="btn">保存</button>
+            <button id="deleteFlowBtn" class="btn">删除</button>
+          </div>
+
+          <div id="sqlResultStack" class="sql-result-stack">
+            <div id="editorShell" class="editor-shell">
+              <div class="editor-toolbar">
+                <button id="runCurrentBtn" class="btn primary">执行当前</button>
+                <button id="runAllBtn" class="btn">执行全部</button>
+                <button id="formatBtn" class="btn">格式化 SQL</button>
+                <button id="clearResultsBtn" class="btn">清空结果</button>
+              </div>
+              <div id="sqlMonaco" class="sql-monaco"></div>
+              <div id="sqlHintBar" class="sql-hint-bar"></div>
+              <textarea id="sqlEditor" name="sqlEditor" spellcheck="false"></textarea>
+            </div>
+
+            <div
+              id="sqlResultResizer"
+              class="panel-splitter"
+              role="separator"
+              aria-orientation="horizontal"
+              title="拖动调整 SQL 与输出区高度"
+            ></div>
+
+            <div id="resultsPanel" class="results">
+              <div id="resultTabs" class="result-tabs"></div>
+              <div class="subtabs">
+                <button class="subtab active" data-tab="result">结果</button>
+                <button class="subtab" data-tab="log">日志</button>
+                <button class="subtab" data-tab="error">错误</button>
+              </div>
+              <div id="resultBody"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./vendor/xlsx.full.min.js"></script>
+    <script src="./vendor/alasql.min.js"></script>
+    <script src="./vendor/sql-formatter.min.js"></script>
+    <script src="./vendor/monaco/vs/loader.js"></script>
+    <script src="./js/storage.js"></script>
+    <script src="./js/sql-utils.js"></script>
+    <script src="./js/ui.js"></script>
+    <script src="./js/data-engine.js"></script>
+    <script src="./js/context.js"></script>
+    <script src="./js/status.js"></script>
+    <script src="./js/renderers.js"></script>
+    <script src="./js/flow-file-storage.js"></script>
+    <script src="./js/flow-controller.js"></script>
+    <script src="./js/result-controller.js"></script>
+    <script src="./js/sql-controller.js"></script>
+    <script src="./js/upload-controller.js"></script>
+    <script src="./js/table-controller.js"></script>
+    <script src="./js/monaco-bridge.js"></script>
+    <script src="./js/layout-controller.js"></script>
+    <script src="./js/hint-controller.js"></script>
+    <script src="./js/app.js"></script>
+  </body>
+</html>

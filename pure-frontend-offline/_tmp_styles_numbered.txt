@@ -1,0 +1,595 @@
+﻿   1: :root {
+   2:   --bg: #f6f3ef;
+   3:   --panel: #fffdfb;
+   4:   --ink: #2f2725;
+   5:   --muted: #7f726d;
+   6:   --line: #e8d8ce;
+   7:   --brand: #ed8f74;
+   8:   --brand-strong: #dd7d62;
+   9:   --mint: #e8f3ee;
+  10:   --mint-line: #cfe3da;
+  11:   --danger: #be5d4b;
+  12: }
+  13: 
+  14: * {
+  15:   box-sizing: border-box;
+  16: }
+  17: 
+  18: body {
+  19:   margin: 0;
+  20:   font-family: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+  21:   color: var(--ink);
+  22:   background:
+  23:     radial-gradient(circle at -3% 45%, rgba(249, 213, 194, 0.42) 0, rgba(249, 213, 194, 0) 20%),
+  24:     radial-gradient(circle at 103% 0%, rgba(194, 226, 213, 0.44) 0, rgba(194, 226, 213, 0) 22%),
+  25:     var(--bg);
+  26: }
+  27: 
+  28: .app {
+  29:   height: 100vh;
+  30:   display: grid;
+  31:   grid-template-rows: auto 1fr;
+  32:   gap: 10px;
+  33:   padding: 12px;
+  34: }
+  35: 
+  36: .topbar {
+  37:   border: 1px solid var(--line);
+  38:   border-radius: 14px;
+  39:   background: rgba(255, 250, 246, 0.95);
+  40:   padding: 12px 14px;
+  41:   display: flex;
+  42:   justify-content: space-between;
+  43:   align-items: center;
+  44:   gap: 10px;
+  45: }
+  46: 
+  47: .brand h1 {
+  48:   margin: 0;
+  49:   font-size: 24px;
+  50: }
+  51: 
+  52: .brand p {
+  53:   margin: 4px 0 0;
+  54:   color: var(--muted);
+  55:   font-size: 13px;
+  56: }
+  57: 
+  58: .status {
+  59:   border: 1px solid var(--mint-line);
+  60:   background: var(--mint);
+  61:   border-radius: 999px;
+  62:   padding: 6px 12px;
+  63:   font-size: 12px;
+  64:   color: #44685f;
+  65: }
+  66: 
+  67: .layout {
+  68:   height: 100%;
+  69:   min-height: 0;
+  70:   display: grid;
+  71:   grid-template-columns: 340px minmax(700px, 1fr);
+  72:   gap: 12px;
+  73: }
+  74: 
+  75: .panel {
+  76:   border: 1px solid var(--line);
+  77:   border-radius: 14px;
+  78:   background: var(--panel);
+  79:   overflow: visible;
+  80:   display: flex;
+  81:   flex-direction: column;
+  82:   min-height: 0;
+  83: }
+  84: 
+  85: .left {
+  86:   border: 1px solid var(--line);
+  87:   border-radius: 14px;
+  88:   background: var(--panel);
+  89:   padding: 10px;
+  90:   display: grid;
+  91:   grid-template-rows: var(--import-panel-height, 320px) 1fr;
+  92:   min-height: 0;
+  93:   gap: 10px;
+  94: }
+  95: 
+  96: .section {
+  97:   border: 1px solid var(--line);
+  98:   border-radius: 12px;
+  99:   margin: 0;
+ 100:   background: #fffaf7;
+ 101:   min-height: 0;
+ 102:   display: flex;
+ 103:   flex-direction: column;
+ 104: }
+ 105: 
+ 106: .section header {
+ 107:   padding: 10px;
+ 108:   border-bottom: 1px solid var(--line);
+ 109:   display: flex;
+ 110:   justify-content: space-between;
+ 111:   align-items: center;
+ 112: }
+ 113: 
+ 114: .section header h3 {
+ 115:   margin: 0;
+ 116:   font-size: 15px;
+ 117: }
+ 118: 
+ 119: .section-body {
+ 120:   min-height: 0;
+ 121:   overflow: auto;
+ 122:   padding: 10px;
+ 123: }
+ 124: 
+ 125: .btn {
+ 126:   border: 1px solid var(--line);
+ 127:   background: #fff8f3;
+ 128:   color: #4c403d;
+ 129:   border-radius: 8px;
+ 130:   padding: 6px 10px;
+ 131:   font-size: 12px;
+ 132:   cursor: pointer;
+ 133: }
+ 134: 
+ 135: .btn.primary {
+ 136:   background: var(--brand);
+ 137:   border-color: var(--brand);
+ 138:   color: white;
+ 139: }
+ 140: 
+ 141: .btn.primary:hover {
+ 142:   background: var(--brand-strong);
+ 143: }
+ 144: 
+ 145: .hidden-input {
+ 146:   display: none;
+ 147: }
+ 148: 
+ 149: .upload-trigger {
+ 150:   position: relative;
+ 151: }
+ 152: 
+ 153: .drop-hint {
+ 154:   border: 1px dashed var(--line);
+ 155:   border-radius: 8px;
+ 156:   padding: 8px 10px;
+ 157:   margin-bottom: 10px;
+ 158:   font-size: 12px;
+ 159:   color: var(--muted);
+ 160:   background: #fffaf7;
+ 161: }
+ 162: 
+ 163: .toolbar {
+ 164:   display: flex;
+ 165:   gap: 8px;
+ 166:   flex-wrap: wrap;
+ 167: }
+ 168: 
+ 169: .flow-row {
+ 170:   display: grid;
+ 171:   grid-template-columns: 1fr auto auto auto;
+ 172:   gap: 8px;
+ 173:   margin: 10px;
+ 174:   flex: 0 0 auto;
+ 175: }
+ 176: 
+ 177: .flow-row select {
+ 178:   border: 1px solid var(--line);
+ 179:   border-radius: 8px;
+ 180:   padding: 7px 8px;
+ 181:   background: #fff;
+ 182: }
+ 183: 
+ 184: .editor-shell {
+ 185:   border: 1px solid var(--line);
+ 186:   border-radius: 10px;
+ 187:   overflow: visible;
+ 188:   background: white;
+ 189:   min-height: 130px;
+ 190:   display: flex;
+ 191:   flex-direction: column;
+ 192:   flex: 0 0 320px;
+ 193: }
+ 194: 
+ 195: .editor-toolbar {
+ 196:   display: flex;
+ 197:   gap: 8px;
+ 198:   align-items: center;
+ 199:   padding: 10px;
+ 200:   border-bottom: 1px solid var(--line);
+ 201:   background: #fff5ef;
+ 202: }
+ 203: 
+ 204: .sql-hint-bar {
+ 205:   min-height: 34px;
+ 206:   max-height: 70px;
+ 207:   overflow: auto;
+ 208:   display: flex;
+ 209:   align-items: center;
+ 210:   flex-wrap: wrap;
+ 211:   gap: 6px;
+ 212:   padding: 6px 10px;
+ 213:   border-bottom: 1px solid #f1dfd6;
+ 214:   background: #fffaf6;
+ 215: }
+ 216: 
+ 217: .sql-monaco {
+ 218:   display: none;
+ 219:   flex: 1;
+ 220:   min-height: 0;
+ 221:   position: relative;
+ 222:   z-index: 1;
+ 223: }
+ 224: 
+ 225: .sql-hint-placeholder {
+ 226:   font-size: 12px;
+ 227:   color: var(--muted);
+ 228: }
+ 229: 
+ 230: .sql-hint-chip {
+ 231:   border: 1px solid #eacdc0;
+ 232:   border-radius: 999px;
+ 233:   background: white;
+ 234:   color: #5d4d48;
+ 235:   font-size: 12px;
+ 236:   padding: 3px 9px;
+ 237:   cursor: pointer;
+ 238: }
+ 239: 
+ 240: .sql-hint-chip:hover {
+ 241:   border-color: #d7a48d;
+ 242:   background: #fff3ec;
+ 243: }
+ 244: 
+ 245: #sqlEditor {
+ 246:   width: 100%;
+ 247:   min-height: 0;
+ 248:   height: 100%;
+ 249:   flex: 1;
+ 250:   border: none;
+ 251:   resize: none;
+ 252:   padding: 12px;
+ 253:   font-size: 14px;
+ 254:   font-family: "IBM Plex Mono", "Consolas", monospace;
+ 255:   line-height: 1.45;
+ 256:   background: #fffdfa;
+ 257: }
+ 258: 
+ 259: #sqlEditor:focus {
+ 260:   outline: none;
+ 261: }
+ 262: 
+ 263: body.monaco-enabled .sql-monaco {
+ 264:   display: block;
+ 265: }
+ 266: 
+ 267: body.monaco-enabled #sqlEditor,
+ 268: body.monaco-enabled .sql-hint-bar {
+ 269:   display: none;
+ 270: }
+ 271: 
+ 272: body.monaco-enabled .monaco-editor .suggest-widget,
+ 273: body.monaco-enabled .monaco-editor .overflowingContentWidgets,
+ 274: body.monaco-enabled .monaco-editor .overflowingOverlayWidgets {
+ 275:   z-index: 9999 !important;
+ 276: }
+ 277: 
+ 278: body.monaco-enabled .monaco-editor .suggest-widget {
+ 279:   border: 1px solid #e8d8ce !important;
+ 280:   background: #fffdfa !important;
+ 281:   box-shadow: 0 10px 22px rgba(120, 96, 87, 0.12) !important;
+ 282: }
+ 283: 
+ 284: body.monaco-enabled .monaco-editor .suggest-widget .monaco-list-row {
+ 285:   color: #4c3f3b !important;
+ 286: }
+ 287: 
+ 288: body.monaco-enabled .monaco-editor .suggest-widget .monaco-list-row.focused {
+ 289:   background: #fff1ea !important;
+ 290:   color: #4c3f3b !important;
+ 291: }
+ 292: 
+ 293: body.monaco-enabled .monaco-editor .suggest-widget .monaco-list-row .label-name,
+ 294: body.monaco-enabled .monaco-editor .suggest-widget .monaco-list-row .details-label,
+ 295: body.monaco-enabled .monaco-editor .suggest-widget .monaco-list-row .signature-label {
+ 296:   color: inherit !important;
+ 297: }
+ 298: 
+ 299: body.monaco-enabled .monaco-editor .suggest-widget .suggest-icon {
+ 300:   color: #b95f4a !important;
+ 301: }
+ 302: 
+ 303: /* Monaco's layout assumes content-box; global border-box can break suggest popup geometry */
+ 304: body.monaco-enabled .monaco-editor,
+ 305: body.monaco-enabled .monaco-editor * {
+ 306:   box-sizing: content-box !important;
+ 307: }
+ 308: 
+ 309: .results {
+ 310:   border: 1px solid var(--line);
+ 311:   border-radius: 10px;
+ 312:   background: white;
+ 313:   min-height: 0;
+ 314:   display: flex;
+ 315:   flex-direction: column;
+ 316:   flex: 1 1 auto;
+ 317:   overflow: hidden;
+ 318: }
+ 319: 
+ 320: .result-tabs {
+ 321:   display: flex;
+ 322:   gap: 6px;
+ 323:   overflow: auto;
+ 324:   padding: 8px;
+ 325:   border-bottom: 1px solid var(--line);
+ 326:   background: #fff7f2;
+ 327: }
+ 328: 
+ 329: .result-tab-item {
+ 330:   display: inline-flex;
+ 331:   align-items: center;
+ 332:   gap: 6px;
+ 333:   max-width: 280px;
+ 334:   border: 1px solid var(--line);
+ 335:   background: #fff;
+ 336:   border-radius: 8px;
+ 337:   padding: 4px 8px;
+ 338:   cursor: pointer;
+ 339: }
+ 340: 
+ 341: .result-tab-item.active {
+ 342:   border-color: #e2b3a2;
+ 343:   background: #fff2ec;
+ 344: }
+ 345: 
+ 346: .result-tab-item .title {
+ 347:   overflow: hidden;
+ 348:   text-overflow: ellipsis;
+ 349:   white-space: nowrap;
+ 350: }
+ 351: 
+ 352: .result-tab-item .close {
+ 353:   font-weight: 700;
+ 354: }
+ 355: 
+ 356: .dot {
+ 357:   width: 8px;
+ 358:   height: 8px;
+ 359:   border-radius: 50%;
+ 360:   background: #b9aaa4;
+ 361: }
+ 362: 
+ 363: .dot.success {
+ 364:   background: #4f8f79;
+ 365: }
+ 366: 
+ 367: .dot.error {
+ 368:   background: #d16f59;
+ 369: }
+ 370: 
+ 371: .subtabs {
+ 372:   display: flex;
+ 373:   gap: 6px;
+ 374:   padding: 8px;
+ 375:   border-bottom: 1px solid var(--line);
+ 376: }
+ 377: 
+ 378: .subtab {
+ 379:   border: 1px solid var(--line);
+ 380:   background: #fff8f3;
+ 381:   border-radius: 999px;
+ 382:   padding: 4px 10px;
+ 383:   cursor: pointer;
+ 384:   font-size: 12px;
+ 385: }
+ 386: 
+ 387: .subtab.active {
+ 388:   background: #fff1ea;
+ 389:   border-color: #e8b9a8;
+ 390: }
+ 391: 
+ 392: #resultBody {
+ 393:   padding: 10px;
+ 394:   overflow: auto;
+ 395:   min-height: 0;
+ 396:   flex: 1;
+ 397: }
+ 398: 
+ 399: .sql-result-stack {
+ 400:   margin: 0 10px 10px;
+ 401:   min-height: 0;
+ 402:   display: flex;
+ 403:   flex-direction: column;
+ 404:   flex: 1;
+ 405: }
+ 406: 
+ 407: .panel-splitter {
+ 408:   height: 10px;
+ 409:   margin: 6px 0;
+ 410:   border-radius: 999px;
+ 411:   cursor: row-resize;
+ 412:   background:
+ 413:     linear-gradient(
+ 414:       to bottom,
+ 415:       rgba(221, 125, 98, 0.15) 0%,
+ 416:       rgba(221, 125, 98, 0.5) 50%,
+ 417:       rgba(221, 125, 98, 0.15) 100%
+ 418:     );
+ 419: }
+ 420: 
+ 421: .panel-splitter:hover {
+ 422:   background:
+ 423:     linear-gradient(
+ 424:       to bottom,
+ 425:       rgba(221, 125, 98, 0.2) 0%,
+ 426:       rgba(221, 125, 98, 0.7) 50%,
+ 427:       rgba(221, 125, 98, 0.2) 100%
+ 428:     );
+ 429: }
+ 430: 
+ 431: body.resizing {
+ 432:   cursor: row-resize;
+ 433:   user-select: none;
+ 434: }
+ 435: 
+ 436: .result-summary {
+ 437:   display: flex;
+ 438:   gap: 12px;
+ 439:   color: var(--muted);
+ 440:   font-size: 12px;
+ 441:   margin-bottom: 8px;
+ 442: }
+ 443: 
+ 444: .table-wrap {
+ 445:   border: 1px solid var(--line);
+ 446:   border-radius: 8px;
+ 447:   overflow: auto;
+ 448:   max-height: 360px;
+ 449: }
+ 450: 
+ 451: .result-table {
+ 452:   width: 100%;
+ 453:   border-collapse: collapse;
+ 454:   font-size: 12px;
+ 455: }
+ 456: 
+ 457: .result-table th,
+ 458: .result-table td {
+ 459:   border-bottom: 1px solid #efe2da;
+ 460:   padding: 6px 8px;
+ 461:   white-space: nowrap;
+ 462:   text-align: left;
+ 463: }
+ 464: 
+ 465: .result-table th {
+ 466:   position: sticky;
+ 467:   top: 0;
+ 468:   background: #fff1ea;
+ 469: }
+ 470: 
+ 471: .log {
+ 472:   margin: 0;
+ 473:   white-space: pre-wrap;
+ 474:   font-family: "IBM Plex Mono", "Consolas", monospace;
+ 475:   font-size: 12px;
+ 476: }
+ 477: 
+ 478: .error-box {
+ 479:   border: 1px solid #f1cdc2;
+ 480:   background: #fff4f0;
+ 481:   color: #9a4434;
+ 482:   border-radius: 8px;
+ 483:   padding: 10px;
+ 484: }
+ 485: 
+ 486: .upload-card,
+ 487: .table-card {
+ 488:   border: 1px solid var(--line);
+ 489:   border-radius: 10px;
+ 490:   background: white;
+ 491:   padding: 8px;
+ 492:   margin-bottom: 8px;
+ 493: }
+ 494: 
+ 495: .upload-title {
+ 496:   font-weight: 700;
+ 497:   margin-bottom: 6px;
+ 498: }
+ 499: 
+ 500: .sheet-row {
+ 501:   display: grid;
+ 502:   grid-template-columns: 64px 1fr;
+ 503:   gap: 6px;
+ 504:   border: 1px dashed #ead8ce;
+ 505:   border-radius: 8px;
+ 506:   padding: 6px;
+ 507:   margin-bottom: 6px;
+ 508: }
+ 509: 
+ 510: .sheet-name {
+ 511:   font-size: 12px;
+ 512:   color: var(--muted);
+ 513: }
+ 514: 
+ 515: .sheet-row input[type="text"],
+ 516: .sheet-row input[data-action="table-name"] {
+ 517:   grid-column: 1 / -1;
+ 518:   border: 1px solid var(--line);
+ 519:   border-radius: 7px;
+ 520:   padding: 5px 7px;
+ 521: }
+ 522: 
+ 523: .overwrite {
+ 524:   grid-column: 1 / -1;
+ 525:   font-size: 12px;
+ 526:   color: var(--muted);
+ 527: }
+ 528: 
+ 529: .upload-actions {
+ 530:   display: flex;
+ 531:   gap: 8px;
+ 532: }
+ 533: 
+ 534: .table-head {
+ 535:   display: grid;
+ 536:   grid-template-columns: 1fr auto auto;
+ 537:   gap: 8px;
+ 538:   align-items: center;
+ 539: }
+ 540: 
+ 541: .table-name {
+ 542:   border: none;
+ 543:   background: transparent;
+ 544:   text-align: left;
+ 545:   font-weight: 700;
+ 546:   cursor: pointer;
+ 547:   padding: 0;
+ 548: }
+ 549: 
+ 550: .table-meta {
+ 551:   color: var(--muted);
+ 552:   font-size: 12px;
+ 553: }
+ 554: 
+ 555: .table-ops {
+ 556:   display: inline-flex;
+ 557:   gap: 6px;
+ 558: }
+ 559: 
+ 560: .table-ops button,
+ 561: .field-chip {
+ 562:   border: 1px solid var(--line);
+ 563:   border-radius: 7px;
+ 564:   padding: 3px 8px;
+ 565:   background: #fff8f3;
+ 566:   cursor: pointer;
+ 567:   font-size: 12px;
+ 568: }
+ 569: 
+ 570: .table-ops .danger {
+ 571:   color: var(--danger);
+ 572: }
+ 573: 
+ 574: .field-list {
+ 575:   margin-top: 8px;
+ 576:   display: flex;
+ 577:   flex-wrap: wrap;
+ 578:   gap: 6px;
+ 579: }
+ 580: 
+ 581: .empty {
+ 582:   color: var(--muted);
+ 583:   font-size: 12px;
+ 584:   padding: 8px;
+ 585: }
+ 586: 
+ 587: @media (max-width: 1220px) {
+ 588:   .layout {
+ 589:     grid-template-columns: 1fr;
+ 590:   }
+ 591: 
+ 592:   .left {
+ 593:     grid-template-rows: 280px 1fr;
+ 594:   }
+ 595: }

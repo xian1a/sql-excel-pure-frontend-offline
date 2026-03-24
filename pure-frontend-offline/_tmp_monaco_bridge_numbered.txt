@@ -1,0 +1,442 @@
+﻿   1: (function () {
+   2:   const NS = (window.Xuexue = window.Xuexue || {});
+   3: 
+   4:   const SQL_KEYWORDS = [
+   5:     "SELECT",
+   6:     "FROM",
+   7:     "WHERE",
+   8:     "GROUP BY",
+   9:     "ORDER BY",
+  10:     "LIMIT",
+  11:     "JOIN",
+  12:     "LEFT JOIN",
+  13:     "RIGHT JOIN",
+  14:     "INNER JOIN",
+  15:     "FULL JOIN",
+  16:     "ON",
+  17:     "WITH",
+  18:     "AS",
+  19:     "INSERT",
+  20:     "UPDATE",
+  21:     "DELETE",
+  22:     "CREATE TABLE",
+  23:     "CREATE VIEW",
+  24:     "DROP TABLE",
+  25:     "ALTER TABLE",
+  26:     "SHOW TABLES",
+  27:     "DISTINCT",
+  28:     "COUNT",
+  29:     "SUM",
+  30:     "AVG",
+  31:     "MIN",
+  32:     "MAX",
+  33:     "CASE WHEN",
+  34:   ];
+  35: 
+  36:   let providerDisposable = null;
+  37:   let boundMonaco = null;
+  38:   let dynamicTableNames = [];
+  39:   let dynamicSchemaByTable = {};
+  40:   let themeDefined = false;
+  41:   let monacoEditor = null;
+  42:   let monacoApi = null;
+  43: 
+  44:   function createRange(model, position) {
+  45:     const word = model.getWordUntilPosition(position);
+  46:     return {
+  47:       startLineNumber: position.lineNumber,
+  48:       endLineNumber: position.lineNumber,
+  49:       startColumn: word.startColumn,
+  50:       endColumn: word.endColumn,
+  51:     };
+  52:   }
+  53: 
+  54:   function stripIdentifierQuotes(value) {
+  55:     const text = String(value || "").trim();
+  56:     if (!text) return "";
+  57:     if (text.startsWith('"') && text.endsWith('"')) return text.slice(1, -1);
+  58:     if (text.startsWith("`") && text.endsWith("`")) return text.slice(1, -1);
+  59:     if (text.startsWith("[") && text.endsWith("]")) return text.slice(1, -1);
+  60:     return text;
+  61:   }
+  62: 
+  63:   function normalizeIdentifier(value) {
+  64:     return stripIdentifierQuotes(value).toLowerCase();
+  65:   }
+  66: 
+  67:   function quoteIdentifierIfNeeded(value) {
+  68:     const text = String(value || "");
+  69:     if (/^[A-Za-z_][A-Za-z0-9_$]*$/.test(text)) return text;
+  70:     return `"${text.replace(/"/g, '""')}"`;
+  71:   }
+  72: 
+  73:   function normalizeColumnName(column) {
+  74:     if (typeof column === "string") return column.trim();
+  75:     if (column && typeof column === "object" && column.name) return String(column.name).trim();
+  76:     return "";
+  77:   }
+  78: 
+  79:   function buildSchemaByTable(tableSchema) {
+  80:     const map = {};
+  81: 
+  82:     if (Array.isArray(tableSchema)) {
+  83:       for (const item of tableSchema) {
+  84:         const tableName = String(item?.tableName || "").trim();
+  85:         if (!tableName) continue;
+  86:         const columns = Array.isArray(item?.columns)
+  87:           ? item.columns.map(normalizeColumnName).filter(Boolean)
+  88:           : [];
+  89:         map[tableName] = Array.from(new Set(columns));
+  90:       }
+  91:       return map;
+  92:     }
+  93: 
+  94:     if (tableSchema && typeof tableSchema === "object") {
+  95:       for (const [tableName, columns] of Object.entries(tableSchema)) {
+  96:         const normalizedName = String(tableName || "").trim();
+  97:         if (!normalizedName) continue;
+  98:         const columnList = Array.isArray(columns) ? columns.map(normalizeColumnName).filter(Boolean) : [];
+  99:         map[normalizedName] = Array.from(new Set(columnList));
+ 100:       }
+ 101:     }
+ 102: 
+ 103:     return map;
+ 104:   }
+ 105: 
+ 106:   function findCanonicalTableName(rawName) {
+ 107:     const target = normalizeIdentifier(rawName);
+ 108:     if (!target) return null;
+ 109:     for (const name of dynamicTableNames) {
+ 110:       if (normalizeIdentifier(name) === target) return name;
+ 111:     }
+ 112:     for (const name of Object.keys(dynamicSchemaByTable)) {
+ 113:       if (normalizeIdentifier(name) === target) return name;
+ 114:     }
+ 115:     return null;
+ 116:   }
+ 117: 
+ 118:   function getColumnsForTable(rawName) {
+ 119:     const canonical = findCanonicalTableName(rawName);
+ 120:     if (!canonical) return [];
+ 121:     const columns = dynamicSchemaByTable[canonical];
+ 122:     return Array.isArray(columns) ? columns : [];
+ 123:   }
+ 124: 
+ 125:   function parseAliasMap(textBeforeCursor) {
+ 126:     const aliasMap = {};
+ 127:     const regex =
+ 128:       /\b(?:from|join)\s+((?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_$]*)(?:\.(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][A-Za-z0-9_$]*))?)\s+(?:as\s+)?([A-Za-z_][A-Za-z0-9_$]*)/gi;
+ 129: 
+ 130:     let match = regex.exec(textBeforeCursor);
+ 131:     while (match) {
+ 132:       const sourceToken = String(match[1] || "");
+ 133:       const aliasToken = normalizeIdentifier(match[2]);
+ 134:       if (aliasToken) {
+ 135:         const tableToken = sourceToken.split(".").at(-1) || sourceToken;
+ 136:         const canonical = findCanonicalTableName(tableToken) || stripIdentifierQuotes(tableToken);
+ 137:         if (canonical) aliasMap[aliasToken] = canonical;
+ 138:       }
+ 139:       match = regex.exec(textBeforeCursor);
+ 140:     }
+ 141:     return aliasMap;
+ 142:   }
+ 143: 
+ 144:   function getReferenceBeforeCursor(model, position) {
+ 145:     const linePrefix = model.getValueInRange({
+ 146:       startLineNumber: position.lineNumber,
+ 147:       startColumn: 1,
+ 148:       endLineNumber: position.lineNumber,
+ 149:       endColumn: position.column,
+ 150:     });
+ 151:     const match = /([A-Za-z_][A-Za-z0-9_$]*)\.\s*[A-Za-z0-9_$]*$/.exec(linePrefix);
+ 152:     return match ? match[1] : "";
+ 153:   }
+ 154: 
+ 155:   function collectAllColumns() {
+ 156:     const map = new Map();
+ 157:     for (const [tableName, columns] of Object.entries(dynamicSchemaByTable)) {
+ 158:       for (const column of columns || []) {
+ 159:         if (!map.has(column)) map.set(column, []);
+ 160:         map.get(column).push(tableName);
+ 161:       }
+ 162:     }
+ 163:     return map;
+ 164:   }
+ 165: 
+ 166:   function setupSqlMonaco(monaco, options = {}) {
+ 167:     const inputTableNames = Array.isArray(options)
+ 168:       ? options
+ 169:       : Array.isArray(options.tableNames)
+ 170:         ? options.tableNames
+ 171:         : [];
+ 172:     const inputTableSchema = Array.isArray(options) ? [] : options.tableSchema;
+ 173: 
+ 174:     dynamicTableNames = Array.from(new Set(inputTableNames.filter(Boolean)));
+ 175:     dynamicSchemaByTable = buildSchemaByTable(inputTableSchema);
+ 176: 
+ 177:     for (const tableName of Object.keys(dynamicSchemaByTable)) {
+ 178:       if (!dynamicTableNames.includes(tableName)) dynamicTableNames.push(tableName);
+ 179:     }
+ 180: 
+ 181:     if (!themeDefined) {
+ 182:       monaco.editor.defineTheme("sql-workbench", {
+ 183:         base: "vs",
+ 184:         inherit: true,
+ 185:         rules: [
+ 186:           { token: "keyword.sql", foreground: "b95f4a", fontStyle: "bold" },
+ 187:           { token: "string.sql", foreground: "7a6a61" },
+ 188:           { token: "comment.sql", foreground: "a29590" },
+ 189:         ],
+ 190:         colors: {
+ 191:           "editor.background": "#fffdfa",
+ 192:           "editor.lineHighlightBackground": "#fff3ee",
+ 193:           "editorGutter.background": "#fffdfa",
+ 194:         },
+ 195:       });
+ 196:       themeDefined = true;
+ 197:     }
+ 198: 
+ 199:     if (providerDisposable && boundMonaco === monaco) return;
+ 200:     if (providerDisposable) {
+ 201:       providerDisposable.dispose();
+ 202:       providerDisposable = null;
+ 203:     }
+ 204: 
+ 205:     boundMonaco = monaco;
+ 206:     providerDisposable = monaco.languages.registerCompletionItemProvider("sql", {
+ 207:       triggerCharacters: [" ", ".", ",", "("],
+ 208:       provideCompletionItems(model, position) {
+ 209:         const range = createRange(model, position);
+ 210:         const textBeforeCursor = model.getValueInRange({
+ 211:           startLineNumber: 1,
+ 212:           startColumn: 1,
+ 213:           endLineNumber: position.lineNumber,
+ 214:           endColumn: position.column,
+ 215:         });
+ 216:         const aliasMap = parseAliasMap(textBeforeCursor);
+ 217:         const reference = getReferenceBeforeCursor(model, position);
+ 218:         const referencedTable = aliasMap[normalizeIdentifier(reference)] || reference;
+ 219: 
+ 220:         const keywordSuggestions = SQL_KEYWORDS.map((keyword) => ({
+ 221:           label: keyword,
+ 222:           kind: monaco.languages.CompletionItemKind.Keyword,
+ 223:           insertText: keyword,
+ 224:           detail: "SQL keyword",
+ 225:           range,
+ 226:         }));
+ 227: 
+ 228:         const tableSuggestions = dynamicTableNames.map((name) => ({
+ 229:           label: name,
+ 230:           kind: monaco.languages.CompletionItemKind.Struct,
+ 231:           insertText: quoteIdentifierIfNeeded(name),
+ 232:           detail: "Table",
+ 233:           range,
+ 234:         }));
+ 235: 
+ 236:         const scopedColumns = getColumnsForTable(referencedTable).map((column) => ({
+ 237:           label: column,
+ 238:           kind: monaco.languages.CompletionItemKind.Field,
+ 239:           insertText: quoteIdentifierIfNeeded(column),
+ 240:           detail: `${referencedTable || "table"} column`,
+ 241:           range,
+ 242:           sortText: "0",
+ 243:         }));
+ 244: 
+ 245:         if (reference && scopedColumns.length) {
+ 246:           return { suggestions: scopedColumns };
+ 247:         }
+ 248: 
+ 249:         const allColumns = collectAllColumns();
+ 250:         const columnSuggestions = Array.from(allColumns.entries()).map(([column, tables]) => ({
+ 251:           label: column,
+ 252:           kind: monaco.languages.CompletionItemKind.Field,
+ 253:           insertText: quoteIdentifierIfNeeded(column),
+ 254:           detail: `Column 路 ${tables.slice(0, 3).join(", ")}${tables.length > 3 ? "..." : ""}`,
+ 255:           range,
+ 256:         }));
+ 257: 
+ 258:         const tableColumnSuggestions = [];
+ 259:         for (const [tableName, columns] of Object.entries(dynamicSchemaByTable)) {
+ 260:           for (const column of columns || []) {
+ 261:             tableColumnSuggestions.push({
+ 262:               label: `${tableName}.${column}`,
+ 263:               kind: monaco.languages.CompletionItemKind.Reference,
+ 264:               insertText: `${quoteIdentifierIfNeeded(tableName)}.${quoteIdentifierIfNeeded(column)}`,
+ 265:               detail: "Table field",
+ 266:               range,
+ 267:             });
+ 268:           }
+ 269:         }
+ 270: 
+ 271:         return {
+ 272:           suggestions: [
+ 273:             ...tableSuggestions,
+ 274:             ...columnSuggestions,
+ 275:             ...tableColumnSuggestions,
+ 276:             ...keywordSuggestions,
+ 277:           ],
+ 278:         };
+ 279:       },
+ 280:     });
+ 281:   }
+ 282: 
+ 283:   function loadMonaco() {
+ 284:     return new Promise((resolve, reject) => {
+ 285:       if (!window.require) {
+ 286:         reject(new Error("Monaco loader 鏈姞杞?));
+ 287:         return;
+ 288:       }
+ 289:       const baseUrl = new URL("./vendor/monaco/vs/", window.location.href).toString();
+ 290:       const workerMain = new URL("./vendor/monaco/vs/base/worker/workerMain.js", window.location.href).toString();
+ 291:       window.MonacoEnvironment = {
+ 292:         getWorkerUrl() {
+ 293:           const code = `self.MonacoEnvironment={baseUrl:'${baseUrl}'};importScripts('${workerMain}');`;
+ 294:           return `data:text/javascript;charset=utf-8,${encodeURIComponent(code)}`;
+ 295:         },
+ 296:       };
+ 297:       window.require.config({ paths: { vs: "./vendor/monaco/vs" } });
+ 298:       window.require(["vs/editor/editor.main"], () => {
+ 299:         resolve(window.monaco);
+ 300:       }, reject);
+ 301:     });
+ 302:   }
+ 303: 
+ 304:   function createEditorAdapter(textarea, editor, monaco) {
+ 305:     const listeners = {
+ 306:       input: [],
+ 307:       click: [],
+ 308:       keyup: [],
+ 309:     };
+ 310: 
+ 311:     function emit(type) {
+ 312:       for (const fn of listeners[type] || []) {
+ 313:         try {
+ 314:           fn({ target: api });
+ 315:         } catch (_error) {
+ 316:           // no-op
+ 317:         }
+ 318:       }
+ 319:     }
+ 320: 
+ 321:     function getOffsets() {
+ 322:       const model = editor.getModel();
+ 323:       const sel = editor.getSelection();
+ 324:       if (!model || !sel) return { start: 0, end: 0 };
+ 325:       return {
+ 326:         start: model.getOffsetAt(sel.getStartPosition()),
+ 327:         end: model.getOffsetAt(sel.getEndPosition()),
+ 328:       };
+ 329:     }
+ 330: 
+ 331:     const api = {
+ 332:       addEventListener(type, handler) {
+ 333:         if (!listeners[type]) listeners[type] = [];
+ 334:         listeners[type].push(handler);
+ 335:       },
+ 336:       focus() {
+ 337:         editor.focus();
+ 338:       },
+ 339:       setSelectionRange(start, end) {
+ 340:         const model = editor.getModel();
+ 341:         if (!model) return;
+ 342:         const startPos = model.getPositionAt(Math.max(0, Number(start || 0)));
+ 343:         const endPos = model.getPositionAt(Math.max(0, Number(end || 0)));
+ 344:         editor.setSelection(new monaco.Range(startPos.lineNumber, startPos.column, endPos.lineNumber, endPos.column));
+ 345:         emit("click");
+ 346:       },
+ 347:       get selectionStart() {
+ 348:         return getOffsets().start;
+ 349:       },
+ 350:       get selectionEnd() {
+ 351:         return getOffsets().end;
+ 352:       },
+ 353:       get value() {
+ 354:         return editor.getValue();
+ 355:       },
+ 356:       set value(next) {
+ 357:         const text = String(next ?? "");
+ 358:         if (editor.getValue() !== text) {
+ 359:           editor.setValue(text);
+ 360:         }
+ 361:         textarea.value = text;
+ 362:       },
+ 363:     };
+ 364: 
+ 365:     editor.onDidChangeModelContent(() => {
+ 366:       textarea.value = editor.getValue();
+ 367:       emit("input");
+ 368:     });
+ 369: 
+ 370:     editor.onDidChangeCursorSelection(() => {
+ 371:       emit("click");
+ 372:       emit("keyup");
+ 373:     });
+ 374: 
+ 375:     return api;
+ 376:   }
+ 377: 
+ 378:   async function init(ctx) {
+ 379:     const textarea = ctx.refs.sqlEditor;
+ 380:     const host = document.getElementById("sqlMonaco");
+ 381:     if (!textarea || !host) return false;
+ 382: 
+ 383:     const monaco = await loadMonaco();
+ 384:     monacoApi = monaco;
+ 385: 
+ 386:     monacoEditor = monaco.editor.create(host, {
+ 387:       value: textarea.value || "",
+ 388:       language: "sql",
+ 389:       theme: "sql-workbench",
+ 390:       minimap: { enabled: false },
+ 391:       fontSize: 14,
+ 392:       lineNumbers: "on",
+ 393:       wordWrap: "on",
+ 394:       scrollBeyondLastLine: false,
+ 395:       automaticLayout: true,
+ 396:       fixedOverflowWidgets: false,
+ 397:       tabSize: 2,
+ 398:       suggestOnTriggerCharacters: true,
+ 399:       quickSuggestions: true,
+ 400:       acceptSuggestionOnEnter: "off",
+ 401:       acceptSuggestionOnCommitCharacter: false,
+ 402:       suggest: {
+ 403:         showStatusBar: false,
+ 404:         showInlineDetails: false,
+ 405:         preview: false,
+ 406:       },
+ 407:       bracketPairColorization: { enabled: true },
+ 408:       cursorBlinking: "smooth",
+ 409:     });
+ 410: 
+ 411:     setupSqlMonaco(monaco, {
+ 412:       tableNames: (ctx.state.tables || []).map((t) => t.tableName),
+ 413:       tableSchema: ctx.state.tables || [],
+ 414:     });
+ 415: 
+ 416:     monaco.editor.setTheme("sql-workbench");
+ 417:     monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => ctx.refs.runCurrentBtn.click());
+ 418:     monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, () =>
+ 419:       ctx.refs.formatBtn.click()
+ 420:     );
+ 421: 
+ 422:     const adapter = createEditorAdapter(textarea, monacoEditor, monaco);
+ 423:     ctx.refs.sqlEditor = adapter;
+ 424:     document.body.classList.add("monaco-enabled");
+ 425:     ctx.state.useMonaco = true;
+ 426: 
+ 427:     return true;
+ 428:   }
+ 429: 
+ 430:   function updateSchema(tables) {
+ 431:     if (!monacoApi) return;
+ 432:     setupSqlMonaco(monacoApi, {
+ 433:       tableNames: (tables || []).map((t) => t.tableName),
+ 434:       tableSchema: tables || [],
+ 435:     });
+ 436:   }
+ 437: 
+ 438:   NS.monacoBridge = {
+ 439:     init,
+ 440:     updateSchema,
+ 441:   };
+ 442: })();
